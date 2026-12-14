@@ -1,30 +1,52 @@
-# 沧浪之水智能选股
+# 沧浪之水智能选股 Desktop 3.1
 
-Windows 本地智能选股工作台的源码快照，整理日期：2026-11-12。
+Windows 本地选股与策略研究工作台，源码更新于 2026 年 12 月 14 日。桌面端使用 Python 和 CustomTkinter，行情及数据服务基于 InStock 和 MariaDB。
 
-包含全市场精选、科技进攻、反弹趋势、郑希景气精选，以及数据更新、三日/五日共识、板块预测和近期选股回测等模块。界面使用 Python、CustomTkinter，数据服务基于 InStock 和 MariaDB。
+## 3.1 主要更新
 
-## 目录
+- **选股与共振**　全市场精选、科技进攻、反弹趋势、郑希景气精选四套策略可横向比较。三日、五日共识之外，增加同日跨策略重合、连续入选和排名变化。
+- **市场与个股**　市场情绪、板块轮动、行业资金热力图、个股诊断、日线和周线、自选与历史入选。打开五分钟行情时会向腾讯公开行情服务查询对应证券代码。
+- **回测与模拟持仓**　按时点筛选存档榜单，区分首日浮盈和可卖收益，模拟手续费、滑点、无法成交和延迟退出。支持按区间查看排名分组、净值、回撤和月度收益，并对照沪深 300 与中证 1000。
+- **模型与风险**　新增八因子分析、滚动权重检验、LightGBM 概率观察、仓位与回撤监测。模型页展示样本外误差和历史均值基线，预测只用于研究。完成回测后自动生成本地收盘研报。
+- **界面**　表格正文和表头统一为 12 磅，调整行高和列宽。选股中心双击股票可查看诊断，Ctrl+C 复制股票代码。
 
-- `InStockDesktopApp/src/`：桌面界面、任务控制和运行环境管理。
-- `InStockDesktopApp/engine/`：选股策略、模型和策略配置。
-- `InStockDesktopApp/workers/`：数据更新、选股、回测、板块预测及 Excel 导出。
-- `InStockDesktopApp/tests/`：现有测试。
-- `InStockDesktopApp/*.spec`：PyInstaller 打包配置。
-- `InStock/`：本地使用的 InStock 后端、网页资源和原有文档。
+## 源码布局
 
-## 运行环境
+| 目录 | 内容 |
+| --- | --- |
+| [InStockDesktopApp/src](InStockDesktopApp/src) | 桌面界面、任务控制、历史验证与模拟账户 |
+| [InStockDesktopApp/engine](InStockDesktopApp/engine) | 选股策略、模型及配置 |
+| [InStockDesktopApp/workers](InStockDesktopApp/workers) | 更新、选股、板块预测、回测、建模与导出 |
+| [InStockDesktopApp/tests](InStockDesktopApp/tests) | 单元测试、回归测试及集成测试 |
+| [InStock](InStock) | 数据后端、网页资源及上游文档 |
 
-当前本机使用 Windows、Python 3.11、MariaDB 12.3。根目录 `requirements.txt` 汇总后端依赖与本机桌面端主要依赖版本；这些依赖没有在全新环境中重新安装验证。
+## 运行条件
 
-项目现有代码多处使用 `C:\InStockLocal` 路径。使用现有目录结构运行时，应将两个源码目录放在 `C:\InStockLocal` 下，并准备 `venv`、MariaDB 与本地数据目录。本机实际文件位于 D 盘，并通过 C 盘目录联接访问。其他安装位置需要检查 `src/instock_app/settings.py` 及源码中的固定路径。
+本次使用 Windows、Python 3.11 和 MariaDB 12.3。以下命令从仓库根目录运行，假定本地服务、行情数据库和 Python 虚拟环境已经准备好。依赖未在全新机器上完整验证。
 
-```powershell
-python -m pip install -r requirements.txt
-python InStockDesktopApp/src/instock_desktop_entry.py
-```
+默认安装根目录为 C:\InStockLocal。仓库中的 InStockDesktopApp 对应安装目录 C:\InStockLocal\CanglangDesktop3.1。后端目录为 C:\InStockLocal\InStock，虚拟环境目录为 C:\InStockLocal\venv。可将桌面源码放到对应目录，或在未占用的路径下建立指向源码目录的目录联接。已有安装请先备份数据与设置。其他部署路径需检查 [settings.py](InStockDesktopApp/src/instock_app/settings.py) 和引擎中的固定路径。
 
-以上命令只展示依赖安装和入口；MariaDB 初始化、行情下载及本机路径配置需要另行完成。仓库不包含数据库或历史行情，因此新环境不会直接出现截图中的选股与回测结果。
+~~~powershell
+$python = 'C:\InStockLocal\venv\Scripts\python.exe'
+& $python -m pip install -r requirements.txt
+& $python InStockDesktopApp\src\instock_desktop_entry.py
+~~~
+
+根依赖清单包含 [LightGBM 与 SciPy](InStockDesktopApp/ml-requirements.txt)。分析任务也支持在桌面程序目录的 ml_runtime 下单独安装这两项依赖。首次运行需在本地完成数据库初始化、行情更新和选股，积累开盘前的有效榜单后才能进行历史验证。无存档时不会凭空生成过去的选股结果。
+
+## 测试与打包
+
+在上述环境中，从仓库根目录切换到桌面源码目录执行以下命令。打包需保留同目录的 app.ico 和 version_info.txt。
+
+~~~powershell
+Set-Location InStockDesktopApp
+$env:PYTHONPATH = "$PWD\src;$PWD;$PWD\engine"
+& $python -m unittest discover -s tests
+& $python src\instock_desktop_entry.py --smoke-test
+& $python -m PyInstaller InStockSmartPicker.spec
+~~~
+
+打包产物仍需本地的 workers、engine、Python 环境、行情缓存和数据库。模拟交易以日线为基础，无法完整还原排队成交或除权分红，不连接券商下单。
 
 ## 上传范围与配置
 

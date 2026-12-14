@@ -828,6 +828,17 @@ def run_picker(
             )
             payload["sheets"][spec.top_sheet] = enriched_rows
     result = normalize_picker_payload(spec, payload)
+    if not as_of_date and strategy_key in STRATEGIES:
+        from instock_app.research import apply_order, settings
+        try:
+            evidence = json.loads((paths.data_dir / "strategy-lab.json").read_text(encoding="utf8"))
+            if evidence.get("config") != settings(paths.data_dir):
+                evidence = {}
+        except (OSError, ValueError):
+            evidence = {}
+        apply_order(result, evidence, spec)
+    elif as_of_date:
+        result["reconstructed"] = True
     if as_of_date and str(result.get("trade_date", "")) > str(as_of_date):
         raise RuntimeError(
             f"{spec.title}历史选股返回未来日期：{result.get('trade_date')} > {as_of_date}"

@@ -37,12 +37,25 @@ def main(argv: list[str] | None = None) -> int:
         root.withdraw()
     window = build_app(root)
     if args.smoke_test:
+        from .ui.studio import VIEWS
+
+        for name in VIEWS:
+            frame = window.pages[name]
+            frame.refresh()
+            root.update_idletasks()
+        lab = window.pages["验证与持仓"]
+        lab.refresh()
+        for name in lab.modes:
+            lab.mode.set(name)
+            lab.draw()
+            root.update_idletasks()
         root.update_idletasks()
         message = f"APP_SMOKE=PASS pages={len(window.page_names)}"
         paths = AppPaths.default()
         paths.logs_dir.mkdir(parents=True, exist_ok=True)
         (paths.logs_dir / "smoke-test.log").write_text(
-            f"{datetime.now().isoformat(timespec='seconds')} {message}\n", encoding="utf-8"
+            f"{datetime.now().isoformat(timespec='seconds')} {message}\n",
+            encoding="utf-8",
         )
         print(message, flush=True)
         root.destroy()

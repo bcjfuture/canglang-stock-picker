@@ -43,7 +43,7 @@ class ColoredCells:
     def add(self, item_id: str, column: str, text: str, color: str | None, *, anchor: str) -> None:
         if color is None:
             return
-        label = tk.Label(self.tree, text=text, fg=color, font=FONTS["small"], anchor=anchor, padx=4, bd=0)
+        label = tk.Label(self.tree, text=text, fg=color, font=FONTS["table"], anchor=anchor, padx=4, bd=0)
         label.bind("<Button-1>", lambda _event: self._select(item_id))
         if self.on_double:
             label.bind("<Double-1>", self.on_double)

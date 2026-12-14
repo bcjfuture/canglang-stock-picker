@@ -67,14 +67,28 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "backtest":
             result = run_backtest(
-                paths, emit, start=args.start, end=args.end, refresh=args.refresh,
+                paths,
+                emit,
+                start=args.start,
+                end=args.end,
+                refresh=args.refresh,
                 source_path=args.source,
             )
             write_json_atomic(args.result, result)
             return 0
         if args.command == "recent-backtest":
-            result = run_recent_backtest(paths, emit)
+            result = run_recent_backtest(
+                paths, lambda *a: emit(*a) if a[0] != "result" else None
+            )
             write_json_atomic(args.result, result)
+            from instock_app.research import build_and_save
+
+            emit("progress", "复算历史榜单与四个模拟账户", 96, {})
+            build_and_save(paths.data_dir, result["evaluation_date"])
+            from workers.atlas import build
+
+            build(paths.data_dir, lambda n, msg: emit("progress", msg, n, {}))
+            emit("result", "回测、模拟账户和研报已更新", 100, {"recent_backtest": True})
             return 0
         if args.command == "sector-forecast":
             result = run_sector_forecast(
@@ -84,6 +98,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
     except UpdateFailed as exc:
         emit("error", str(exc), 100, {"error": str(exc)})
+        return 1
+    except Exception as exc:
+        emit("error", f"任务未完成，{exc}", 100, {"error": str(exc)})
+        import traceback
+
+        traceback.print_exc()
         return 1
     return 2
 

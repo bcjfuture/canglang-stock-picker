@@ -1,3 +1,4 @@
+from PyInstaller.utils.hooks import collect_data_files
 # -*- mode: python ; coding: utf-8 -*-
 
 
@@ -5,7 +6,7 @@ a = Analysis(
     ['src\\instock_desktop_entry.py'],
     pathex=['src'],
     binaries=[],
-    datas=[],
+    datas=collect_data_files('customtkinter'),
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -32,6 +33,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    version='version_info.txt',
     icon=['app.ico'],
 )
 coll = COLLECT(

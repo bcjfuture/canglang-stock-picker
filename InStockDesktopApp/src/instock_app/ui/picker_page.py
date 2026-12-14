@@ -43,7 +43,7 @@ ADVICE_DISCLAIMER = (
     "标“参考”的持有期和止盈止损是通用规则（ATR测算），不是该策略的回测结论；"
     "价格按本次现价测算，实际成交后请按比例重算；历史回测不代表未来收益。"
 )
-PICKER_ROW_HEIGHT = 56
+PICKER_ROW_HEIGHT = 62
 NUMERIC_COLUMNS = {
     "price", "change_pct", "take_profit", "stop_loss", "score", "pb", "market_earnings_ratio",
     "news_score", "large_order_flow", "retail_flow", "fund_flow_1d", "fund_flow_3d",
@@ -401,7 +401,7 @@ class PickerPage(ctk.CTkFrame):
             rowheight=PICKER_ROW_HEIGHT,
             borderwidth=0,
             relief="flat",
-            font=FONTS["small"],
+            font=FONTS["table"],
         )
         style.configure(
             "Picker.Treeview.Heading",
@@ -410,7 +410,7 @@ class PickerPage(ctk.CTkFrame):
             borderwidth=0,
             relief="flat",
             padding=(8, 10),
-            font=("Microsoft YaHei UI", 11, "bold"),
+            font=FONTS["table_heading"],
         )
         style.map(
             "Picker.Treeview",
@@ -446,6 +446,7 @@ class PickerPage(ctk.CTkFrame):
                 anchor = "w" if column in {"reason", "name", "industry"} else "center"
             self.tree.heading(column, text=headings[column], anchor=anchor)
             width, minwidth, stretch = PICKER_COLUMN_LAYOUT[column]
+            width, minwidth = round(width * 1.1), round(minwidth * 1.1)
             self.tree.column(
                 column,
                 width=width,
@@ -568,7 +569,8 @@ class PickerPage(ctk.CTkFrame):
             self.strategy.set(STRATEGIES[key].title)
         self.rows = list(result.get("rows", []))
         status, needs_attention = format_result_status(result, self.controller.latest_data_date())
-        self.result_status.set(status)
+        policy = result.get("source_summary",{}).get("rank_policy")
+        self.result_status.set(status + ("  ·  "+policy if policy else ""))
         self.result_status_label.configure(
             text_color=COLORS["warning"] if needs_attention else COLORS["accent"]
         )

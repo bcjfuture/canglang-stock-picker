@@ -159,7 +159,7 @@ class ConsensusPage(ctk.CTkFrame):
         for key, heading, width, anchor in self.columns:
             self.tree.heading(key, text=heading)
             self.tree.column(
-                key, width=width, minwidth=width, stretch=key == "heat", anchor=anchor
+                key, width=round(width * 1.1), minwidth=round(width * 1.1), stretch=key == "heat", anchor=anchor
             )
         self.tree.grid(row=1, column=0, sticky="nsew", padx=(1, 0))
         vertical = ttk.Scrollbar(body, orient="vertical", command=self.tree.yview)
@@ -208,16 +208,16 @@ class ConsensusPage(ctk.CTkFrame):
             background=COLORS["card"],
             fieldbackground=COLORS["card"],
             foreground=COLORS["text"],
-            rowheight=48,
+            rowheight=54,
             borderwidth=0,
-            font=FONTS["small"],
+            font=FONTS["table"],
         )
         style.configure(
             "Consensus.Treeview.Heading",
             background=COLORS["card_alt"],
             foreground=COLORS["text_muted"],
             relief="flat",
-            font=FONTS["small"],
+            font=FONTS["table_heading"],
         )
         style.map(
             "Consensus.Treeview",

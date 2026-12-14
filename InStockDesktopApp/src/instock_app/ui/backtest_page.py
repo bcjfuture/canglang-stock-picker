@@ -87,7 +87,7 @@ def build_view_model(result: dict) -> dict:
             if status == "ok":
                 evaluated = int(summary.get("evaluated_count", 0) or 0)
                 unavailable = int(summary.get("unavailable_count", 0) or 0)
-                count = f"{evaluated}只有效 · {unavailable}只缺行情"
+                count = (f"{evaluated}只有效 · {unavailable}只未成交/缺价" if result.get("execution_version") else f"{evaluated}只有效 · {unavailable}只缺行情")
                 mean = _percent(summary.get("mean_net_return"), signed=True)
                 win_rate = _percent(summary.get("win_rate"))
                 excess = _percent(summary.get("excess_return"), signed=True)
@@ -162,7 +162,7 @@ def build_view_model(result: dict) -> dict:
     return {
         "evaluation_date": evaluation_date,
         "evaluation_date_display": evaluation_date_display,
-        "cost": float(result.get("cost", 0.003) or 0.003),
+        "cost":result.get("cost",0.003),
         "horizons": horizons,
         "warnings": list(result.get("warnings", [])),
     }
@@ -205,7 +205,7 @@ class BacktestPage(ctk.CTkFrame):
         ).pack(anchor="w")
         ctk.CTkLabel(
             copy,
-            text="按交易日验证：前1日 · 前3日 · 前5日  ·  下一交易日开盘买入",
+            text="存档榜单 · 次日开盘买入 · 1 日仅浮盈亏 · 3/5 日按可卖样本计",
             text_color=COLORS["text_muted"],
             font=FONTS["small"],
         ).pack(anchor="w", pady=(3, 0))
@@ -235,7 +235,7 @@ class BacktestPage(ctk.CTkFrame):
             header.pack(fill="x", padx=16, pady=(15, 8))
             ctk.CTkLabel(
                 header,
-                text=f"前{offset}个交易日",
+                text="1 日浮盈亏" if offset==1 else f"前{offset}个交易日",
                 text_color=COLORS["text"],
                 font=FONTS["card_title"],
             ).pack(side="left")
@@ -315,10 +315,10 @@ class BacktestPage(ctk.CTkFrame):
             background=COLORS["card"],
             fieldbackground=COLORS["card"],
             foreground="#DCE7F7",
-            rowheight=30,
+            rowheight=38,
             borderwidth=0,
             relief="flat",
-            font=FONTS["small"],
+            font=FONTS["table"],
         )
         style.configure(
             "Backtest.Treeview.Heading",
@@ -326,7 +326,7 @@ class BacktestPage(ctk.CTkFrame):
             foreground=COLORS["text_muted"],
             borderwidth=0,
             padding=(8, 9),
-            font=("Microsoft YaHei UI", 10, "bold"),
+            font=FONTS["table_heading"],
         )
         style.map(
             "Backtest.Treeview",

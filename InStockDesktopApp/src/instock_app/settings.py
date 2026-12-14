@@ -23,7 +23,7 @@ class AppPaths:
 
     @classmethod
     def default(cls) -> "AppPaths":
-        root = Path(r"C:\InStockLocal\InStockDesktopApp")
+        root = Path(r"C:\InStockLocal\CanglangDesktop3.1")
         return cls(
             install_root=root,
             app_dir=root / "app",
@@ -82,8 +82,8 @@ def build_strategy_registry(
 
 
 STRATEGIES, DEFAULT_STRATEGY_KEY = build_strategy_registry(
-    Path(r"C:\InStockLocal\InStockDesktopApp\engine"),
-    Path(r"C:\InStockLocal\InStockDesktopApp\data"),
+    Path(r"C:\InStockLocal\CanglangDesktop3.1\engine"),
+    Path(r"C:\InStockLocal\CanglangDesktop3.1\data"),
 )
 
 SYSTEM_ACTIONS = ("start", "stop", "update")

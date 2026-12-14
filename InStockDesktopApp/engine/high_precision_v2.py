@@ -1275,7 +1275,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--fundamental-cache",
         type=Path,
         default=Path(
-            r"C:\InStockLocal\InStockDesktopApp\data\fundamentals"
+            r"C:\InStockLocal\CanglangDesktop3.1\data\fundamentals"
             r"\quarterly-point-in-time.pkl"
         ),
     )
@@ -1283,7 +1283,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=Path(
-            r"C:\InStockLocal\InStockDesktopApp\data"
+            r"C:\InStockLocal\CanglangDesktop3.1\data"
             r"\high_precision-v2-backtest-latest.json"
         ),
     )
@@ -1291,7 +1291,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--candidate-model",
         type=Path,
         default=Path(
-            r"C:\InStockLocal\InStockDesktopApp\work"
+            r"C:\InStockLocal\CanglangDesktop3.1\work"
             r"\candidate-high_precision_v2_model.json"
         ),
     )
@@ -1299,7 +1299,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--verification",
         type=Path,
         default=Path(
-            r"C:\InStockLocal\InStockDesktopApp\verification"
+            r"C:\InStockLocal\CanglangDesktop3.1\verification"
             r"\high-precision-v2-2026-07-17.json"
         ),
     )

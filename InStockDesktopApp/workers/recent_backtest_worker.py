@@ -13,6 +13,7 @@ from typing import Callable
 import pandas as pd
 
 from instock_app.data_status import _default_connection, latest_complete_data_date
+from instock_app.research import archive_ok, check, settings, period_return, clean, CACHE
 from instock_app.settings import AppPaths, STRATEGIES
 from workers.backtest_worker import fetch_index_bars
 from workers.common import write_json_atomic
@@ -166,6 +167,7 @@ def evaluate_snapshot(
     signal_date: str,
     evaluation_date: str,
     cost: float = ROUND_TRIP_COST,
+    execution=None,
 ) -> dict[str, object]:
     if not isinstance(rows, list):
         raise ValueError("历史选股结果 rows 必须是列表")
@@ -173,6 +175,10 @@ def evaluate_snapshot(
     evaluation = pd.Timestamp(evaluation_date).normalize()
     details: list[dict[str, object]] = []
     evaluated_returns: list[float] = []
+    raw_ranks=[r.get("original_rank",r.get("rank")) for r in rows]
+    repaired=len([x for x in raw_ranks if x])!=len({x for x in raw_ranks if x})
+    if repaired:
+        rows=[dict(r,original_rank=r.get("rank",i)) for i,r in enumerate(rows,1)]
     for index, row in enumerate(rows, start=1):
         code = str(row.get("code", "")).zfill(6)
         original_rank_value = row.get("original_rank")
@@ -209,6 +215,28 @@ def evaluate_snapshot(
             continue
         entry_row = entries.iloc[0]
         exit_row = exits.iloc[-1]
+        mark=False
+        if execution:
+            day, previous, cfg = execution
+            if entry_row["date"] != pd.Timestamp(day):
+                detail["status_text"]="次日无行情，未买"
+                details.append(detail)
+                continue
+            def prior(date):
+                matches=data[data["date"]==pd.Timestamp(date)]
+                return float(matches.iloc[-1]["close"]) if not matches.empty else 0
+            reason=check(code,entry_row.to_dict(),prior(signal_date))
+            if reason:
+                detail["status_text"]=reason
+                details.append(detail)
+                continue
+            mark=day==evaluation_date
+            if not mark:
+                reason=check(code,exit_row.to_dict(),prior(previous),False)
+                if reason:
+                    detail.update(status_text=reason,entry_date=day,entry_price=float(entry_row["open"]),exit_date=None)
+                    details.append(detail)
+                    continue
         entry_price = float(entry_row["open"])
         exit_price = float(exit_row["close"])
         if not (
@@ -221,7 +249,7 @@ def evaluate_snapshot(
             details.append(detail)
             continue
         gross_return = exit_price / entry_price - 1.0
-        net_return = gross_return - float(cost)
+        net_return = period_return(entry_price,exit_price,cfg,mark) if execution else gross_return - float(cost)
         detail.update(
             {
                 "entry_date": entry_row["date"].date().isoformat(),
@@ -230,7 +258,9 @@ def evaluate_snapshot(
                 "gross_return": gross_return,
                 "net_return": net_return,
                 "status": "ok",
-                "status_text": "已评估",
+                "status_text": "当日浮盈亏 · 尚不可卖" if mark else "模拟已卖出",
+                "exit_date": None if mark else evaluation_date,
+                "mark_only":mark,
             }
         )
         evaluated_returns.append(net_return)
@@ -241,6 +271,7 @@ def evaluate_snapshot(
     negative_count = sum(value < 0 for value in evaluated_returns)
     flat_count = evaluated_count - positive_count - negative_count
     summary = {
+        "baseline_repaired":repaired,
         "selected_count": len(rows),
         "evaluated_count": evaluated_count,
         "unavailable_count": len(rows) - evaluated_count,
@@ -273,6 +304,7 @@ def evaluate_profiles(
     evaluation_date: str,
     benchmark_return: float,
     cost: float = ROUND_TRIP_COST,
+    execution=None,
 ) -> dict[str, dict]:
     results: dict[str, dict] = {}
     for strategy_key, snapshot in snapshots.items():
@@ -283,6 +315,7 @@ def evaluate_profiles(
                 signal_date,
                 evaluation_date,
                 cost,
+                execution,
             )
             mean_return = evaluated["summary"]["mean_net_return"]
             evaluated["summary"]["benchmark_return"] = benchmark_return
@@ -344,12 +377,15 @@ def find_stored_snapshot(
     required_run_id: str | None = None,
     required_head_rerank_version: str | None = None,
     required_selection_version: str | None = None,
+    cutoff=None,
 ) -> dict | None:
     strategy_dir = Path(history_root) / strategy_key
     if not strategy_dir.exists():
         return None
     matches: list[dict] = []
     for path in strategy_dir.glob("*.json"):
+        if cutoff and not signal_date.replace("-","") <= path.stem[:8] <= cutoff.replace("-",""):
+            continue
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -365,6 +401,8 @@ def find_stored_snapshot(
                 payload.get("source_summary", {}).get("head_rerank_version", "")
             ) != required_head_rerank_version:
                 continue
+            if cutoff and not archive_ok(payload,signal_date,cutoff,path.stem):
+                continue
             payload["_source"] = "stored_history"
             matches.append(payload)
     if not matches:
@@ -378,6 +416,7 @@ def _load_cached_snapshot(
     required_run_id: str | None = None,
     required_head_rerank_version: str | None = None,
     required_selection_version: str | None = None,
+    cutoff=None,
 ) -> dict | None:
     if not path.exists():
         return None
@@ -425,55 +464,15 @@ def _rebuild_snapshot(
     return result
 
 
-def _resolve_snapshot(
-    paths: AppPaths,
-    strategy_key: str,
-    signal_date: str,
-) -> dict:
-    required_run_id = None
-    required_selection_version = None
-    if strategy_key in ("all_market", "tech_attack", "rebound_trend"):
-        config_path = paths.engine_dir / STRATEGIES[strategy_key].config_name
-        if config_path.exists():
-            required_selection_version = json.loads(config_path.read_text(encoding="utf-8")).get("selection_version")
-    required_head_rerank_version = (
-        HEAD_RERANK_VERSION if strategy_key != "high_precision" else None
-    )
-    if strategy_key == "high_precision":
-        model_path = paths.engine_dir / "high_precision_model.json"
-        try:
-            required_run_id = str(
-                json.loads(model_path.read_text(encoding="utf-8")).get("run_id", "")
-            ) or None
-        except (OSError, json.JSONDecodeError):
-            required_run_id = None
-    stored = find_stored_snapshot(
-        paths.data_dir / "store" / "history",
-        strategy_key,
-        signal_date,
-        required_run_id=required_run_id,
-        required_head_rerank_version=required_head_rerank_version,
-        required_selection_version=required_selection_version,
-    )
-    if stored is not None:
-        return stored
-    cache_path = (
-        paths.data_dir
-        / "recent_backtest"
-        / "snapshots"
-        / signal_date
-        / f"{strategy_key}.json"
-    )
-    cached = _load_cached_snapshot(
-        cache_path,
-        signal_date,
-        required_run_id,
-        required_head_rerank_version,
-        required_selection_version,
-    )
-    if cached is not None:
-        return cached
-    return _rebuild_snapshot(paths, strategy_key, signal_date, cache_path)
+def _resolve_snapshot(paths, strategy_key, signal_date):
+    import csv
+    with (CACHE/"indices"/"000300.csv").open(encoding="utf-8-sig") as f:
+        cutoff=min(r["date"] for r in csv.DictReader(f) if r["date"]>signal_date)
+    found=find_stored_snapshot(paths.data_dir/"store"/"history",strategy_key,signal_date,cutoff=cutoff)
+    if found is None:
+        raise ValueError("无开盘前存档，已跳过")
+    found["rows"]=clean(found["rows"])
+    return found
 
 
 def _load_bars_for_codes(
@@ -569,6 +568,8 @@ def run_recent_backtest(
     evaluation_date = latest_trading_date_on_or_before(
         hs300["date"], requested_evaluation_date
     )
+    cfg=settings(paths.data_dir)
+    calendar=sorted({pd.Timestamp(d).date().isoformat() for d in hs300["date"]})
     warnings: list[str] = []
     if evaluation_date != requested_evaluation_date:
         warnings.append(
@@ -643,6 +644,15 @@ def run_recent_backtest(
                     codes.add(code)
     emit("progress", f"正在加载 {len(codes)} 只股票行情", 50, {"codes": len(codes)})
     bars_by_code, bar_errors = _load_bars_for_codes(codes, evaluation_date)
+    if isinstance(paths,AppPaths):
+        from instock_app.research import overlay_spot
+        fresh={code:{} for code in codes}
+        overlay_spot(fresh,min(requested_signal_dates.values()),evaluation_date)
+        for code,hist in fresh.items():
+            if hist:
+                frame=pd.DataFrame([dict(row,date=pd.Timestamp(d)) for d,row in hist.items()])
+                prior=bars_by_code.get(code)
+                bars_by_code[code]=pd.concat([frame,prior],ignore_index=True).drop_duplicates("date") if prior is not None else frame
     warnings.extend(f"{code}: {message}" for code, message in bar_errors.items())
 
     output_offsets: dict[str, dict] = {}
@@ -665,7 +675,7 @@ def run_recent_backtest(
                 }
         else:
             benchmark = _benchmark_return(
-                hs300, str(signal_date), evaluation_date, cost
+                hs300, str(signal_date), evaluation_date, 0.0
             )
             profiles = evaluate_profiles(
                 snapshots_by_offset[offset],
@@ -674,6 +684,7 @@ def run_recent_backtest(
                 evaluation_date,
                 benchmark,
                 cost,
+                (calendar[calendar.index(signal_date)+1],calendar[calendar.index(evaluation_date)-1],cfg),
             )
         for strategy_key, snapshot in snapshots_by_offset[offset].items():
             if snapshot.get("_error"):
@@ -700,7 +711,9 @@ def run_recent_backtest(
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "requested_evaluation_date": requested_evaluation_date,
         "evaluation_date": evaluation_date,
-        "cost": cost,
+        "cost": None,
+        "config":cfg,
+        "execution_version":3,
         "offsets": output_offsets,
         "warnings": warnings,
         "disclaimer": "历史表现不代表未来收益，不构成投资建议。",

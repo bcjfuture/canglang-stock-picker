@@ -17,7 +17,7 @@ from instock_app.settings import AppPaths
 from workers.common import write_json_atomic
 
 
-INDEX_SECIDS = {"000300": "1.000300", "000905": "1.000905"}
+INDEX_SECIDS = {"000300": "1.000300", "000905": "1.000905", "000852":"1.000852"}
 Emitter = Callable[[str, str, int, dict | None], None]
 
 

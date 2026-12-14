@@ -25,3 +25,9 @@ db/
 logs/
 reports/
 backtest_cache/
+.ruff_cache/
+InStockDesktopApp/ml_runtime/
+InStockDesktopApp/reports/
+CanglangDesktop3.1/data/
+CanglangDesktop3.1/ml_runtime/
+CanglangDesktop3.1/app/

@@ -7,12 +7,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 COLORS = {
-    "app_bg": "#000000",
-    "content_bg": "#000000",
-    "sidebar": "#0A0A0A",
-    "card": "#12151A",
+    "app_bg": "#090D14",
+    "content_bg": "#090D14",
+    "sidebar": "#0D121B",
+    "card": "#111925",
     "card_hover": "#1C2129",
-    "card_alt": "#0C0E12",
+    "card_alt": "#0F1621",
     "primary": "#2F80FF",
     "primary_hover": "#1E6DE0",
     "accent": "#22D3EE",
@@ -20,11 +20,11 @@ COLORS = {
     "danger": "#F43F5E",
     "warning": "#F59E0B",
     "text": "#F8FAFC",
-    "text_muted": "#94A3B8",
-    "border": "#262C36",
+    "text_muted": "#9BAEC7",
+    "border": "#213044",
     "nav_active": "#183B67",
-    "terminal": "#000000",
-    "row_alt": "#0E1014",
+    "terminal": "#090D14",
+    "row_alt": "#0E1520",
 }
 
 FONTS = {
@@ -35,6 +35,8 @@ FONTS = {
     "metric": ("Microsoft YaHei UI", 25, "bold"),
     "body": ("Microsoft YaHei UI", 13),
     "body_bold": ("Microsoft YaHei UI", 13, "bold"),
+    "table": ("Microsoft YaHei UI", 12),
+    "table_heading": ("Microsoft YaHei UI", 12, "bold"),
     "small": ("Microsoft YaHei UI", 11),
     "mono": ("Consolas", 11),
 }
@@ -120,3 +122,20 @@ def secondary_button(parent, text: str, command, **kwargs) -> ctk.CTkButton:
     }
     options.update(kwargs)
     return ctk.CTkButton(parent, **options)
+
+def table_widths(tree, titles, minimums, rows=()):
+    """Keep headers and stock data legible at the active Tk display scale."""
+    from tkinter.font import Font
+
+    heading = Font(root=tree, font=FONTS["table_heading"])
+    body = Font(root=tree, font=FONTS["table"])
+    widths = [max(w, heading.measure(str(title)) + 26)
+              for w, title in zip(minimums, titles)]
+    for i in range(len(widths)):
+        # Exact metrics on ordinary tables; avoid per-cell calls on huge history lists.
+        cells = {str(row[i]) for row in rows if len(row)>i and row[i] is not None}
+        if len(cells)>160:
+            cells=sorted(cells,key=lambda x:len(x.encode("gb18030")),reverse=True)[:32]
+        if cells:
+            widths[i]=max(widths[i],max(body.measure(v) for v in cells)+20)
+    return widths

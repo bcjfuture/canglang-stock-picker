@@ -240,6 +240,13 @@ def subprocess_job_runner(paths: AppPaths) -> JobRunner:
         }
     )
 
+    # These public feeds are reachable directly even when the desktop proxy is down.
+    bypass = env.pop("no_proxy", env.get("NO_PROXY", ""))
+    if bypass != "*":
+        direct_hosts = "finance.sina.com.cn,data.10jqka.com.cn,zx.10jqka.com.cn,excalc.icfqs.com"
+        bypass = f"{bypass},{direct_hosts}".lstrip(",")
+    env["NO_PROXY"] = bypass
+
     def run(name: str, timeout: int) -> JobResult:
         creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
         completed = subprocess.run(

@@ -184,7 +184,7 @@ class SectorForecastPage(ctk.CTkFrame):
             )
             for key, heading, width, anchor in self.COLUMNS:
                 tree.heading(key, text=heading)
-                tree.column(key, width=width, minwidth=width, stretch=False, anchor=anchor)
+                tree.column(key, width=round(width * 1.1), minwidth=round(width * 1.1), stretch=False, anchor=anchor)
             ybar = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
             xbar = ttk.Scrollbar(frame, orient="horizontal", command=tree.xview)
             tree.configure(yscrollcommand=ybar.set, xscrollcommand=xbar.set)
@@ -220,15 +220,15 @@ class SectorForecastPage(ctk.CTkFrame):
             background=COLORS["card_alt"],
             fieldbackground=COLORS["card_alt"],
             foreground=COLORS["text"],
-            rowheight=46,
+            rowheight=52,
             borderwidth=0,
-            font=FONTS["small"],
+            font=FONTS["table"],
         )
         style.configure(
             "Sector.Treeview.Heading",
             background=COLORS["card_hover"],
             foreground=COLORS["text_muted"],
-            font=FONTS["small"],
+            font=FONTS["table_heading"],
             relief="flat",
         )
         style.map(
