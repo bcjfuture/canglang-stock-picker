@@ -31,3 +31,9 @@ InStockDesktopApp/reports/
 CanglangDesktop3.1/data/
 CanglangDesktop3.1/ml_runtime/
 CanglangDesktop3.1/app/
+CanglangDesktop3.2/data/
+CanglangDesktop3.2/ml_runtime/
+CanglangDesktop3.2/app/
+/accuracy31/
+/InStockDesktopApp/pred.csv
+/InStockDesktopApp/perf.csv

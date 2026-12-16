@@ -1234,7 +1234,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=Path(
-            r"C:\InStockLocal\CanglangDesktop3.1\data"
+            r"C:\InStockLocal\CanglangDesktop3.2\data"
             r"\high_precision-backtest-latest.json"
         ),
     )
@@ -1242,7 +1242,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--candidate-model",
         type=Path,
         default=Path(
-            r"C:\InStockLocal\CanglangDesktop3.1\work"
+            r"C:\InStockLocal\CanglangDesktop3.2\work"
             r"\candidate-high_precision_model.json"
         ),
     )
@@ -1250,7 +1250,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--verification",
         type=Path,
         default=Path(
-            r"C:\InStockLocal\CanglangDesktop3.1\verification"
+            r"C:\InStockLocal\CanglangDesktop3.2\verification"
             r"\high-precision-picker-2026-07-17.json"
         ),
     )

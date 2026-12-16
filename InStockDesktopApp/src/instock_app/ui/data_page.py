@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import customtkinter as ctk
 
@@ -55,12 +55,12 @@ class DataPage(ctk.CTkFrame):
         terminal.grid_columnconfigure(0, weight=1)
         header = ctk.CTkFrame(terminal, fg_color="transparent", height=42)
         header.grid(row=0, column=0, sticky="ew", padx=16, pady=(8, 0))
-        ctk.CTkLabel(header, text="●  ●  ●", text_color="#64748B", font=("Segoe UI", 11)).pack(side="left")
+        ctk.CTkLabel(header, text="●  ●  ●", text_color=COLORS["text_dim"], font=("Segoe UI", 11)).pack(side="left")
         ctk.CTkLabel(header, text="UPDATE LOG", text_color=COLORS["text_muted"], font=("Consolas", 10, "bold")).pack(side="right")
         self.log = ctk.CTkTextbox(
             terminal,
             fg_color=COLORS["terminal"],
-            text_color="#C9D7EA",
+            text_color=COLORS["text_secondary"],
             font=FONTS["mono"],
             corner_radius=8,
             border_width=0,

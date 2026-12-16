@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
@@ -314,7 +314,7 @@ class BacktestPage(ctk.CTkFrame):
             "Backtest.Treeview",
             background=COLORS["card"],
             fieldbackground=COLORS["card"],
-            foreground="#DCE7F7",
+            foreground=COLORS["text_secondary"],
             rowheight=38,
             borderwidth=0,
             relief="flat",

@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import os
 import tkinter as tk
@@ -20,10 +20,10 @@ class SystemPage(ctk.CTkFrame):
         }
         self.grid_columnconfigure((0, 1), weight=1, uniform="services")
 
-        intro = card(self, fg_color="#101722", border_color="#1F3350")
+        intro = card(self, fg_color=COLORS["card_alt"], border_color=COLORS["border"])
         intro.grid(row=0, column=0, columnspan=2, sticky="ew", padx=26, pady=(14, 18))
         ctk.CTkLabel(intro, text="本地服务管理", text_color=COLORS["text"], font=FONTS["section_title"]).pack(anchor="w", padx=20, pady=(18, 3))
-        ctk.CTkLabel(intro, text="只管理沧浪之水使用的数据库和 Web 服务，不影响其他程序。", text_color="#B7C7DD", font=FONTS["body"]).pack(anchor="w", padx=20, pady=(0, 18))
+        ctk.CTkLabel(intro, text="只管理沧浪之水使用的数据库和 Web 服务，不影响其他程序。", text_color=COLORS["text_secondary"], font=FONTS["body"]).pack(anchor="w", padx=20, pady=(0, 18))
 
         self._build_service_card(0, "database", "本地数据库", "MySQL · 端口 3306", "▣")
         self._build_service_card(1, "web", "沧浪之水 Web", "本地服务 · 端口 9988", "◎")
@@ -45,12 +45,12 @@ class SystemPage(ctk.CTkFrame):
             command=self.stop,
             width=120,
             height=40,
-            corner_radius=10,
-            fg_color="#3D1725",
-            hover_color="#5A1B30",
+            corner_radius=8,
+            fg_color=COLORS["pill_danger_bg"],
+            hover_color=COLORS["danger_soft_hover"],
             text_color=COLORS["danger"],
             border_width=1,
-            border_color="#6B243A",
+            border_color=COLORS["danger_soft_border"],
             font=FONTS["body_bold"],
         )
         self.stop_button.pack(side="left", padx=5)
@@ -86,9 +86,9 @@ class SystemPage(ctk.CTkFrame):
             self.service_values[key].set("运行中" if running else "未运行")
             pill = getattr(self, f"{key}_pill")
             if running:
-                pill.configure(fg_color="#123B2B", text_color=COLORS["success"])
+                pill.configure(fg_color=COLORS["pill_success_bg"], text_color=COLORS["success"])
             else:
-                pill.configure(fg_color="#3D1725", text_color=COLORS["danger"])
+                pill.configure(fg_color=COLORS["pill_danger_bg"], text_color=COLORS["danger"])
 
     def start(self) -> None:
         try:

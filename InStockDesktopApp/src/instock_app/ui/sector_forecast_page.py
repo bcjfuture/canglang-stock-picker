@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -9,9 +9,9 @@ from .theme import COLORS, FONTS, card, primary_button, secondary_button, status
 
 
 STATUS_TONES = {
-    "success": ("#123B2B", COLORS["success"]),
-    "warning": ("#3B2D12", COLORS["warning"]),
-    "danger": ("#3D1725", COLORS["danger"]),
+    "success": (COLORS["pill_success_bg"], COLORS["success"]),
+    "warning": (COLORS["pill_warning_bg"], COLORS["warning"]),
+    "danger": (COLORS["pill_danger_bg"], COLORS["danger"]),
 }
 
 
@@ -257,7 +257,7 @@ class SectorForecastPage(ctk.CTkFrame):
         self.refresh_button.configure(state=state)
         if running:
             self.status_text.set("预测运行中")
-            self.status_pill.configure(fg_color="#123761", text_color=COLORS["accent"])
+            self.status_pill.configure(fg_color=COLORS["pill_primary_bg"], text_color=COLORS["accent"])
 
     def refresh(self) -> None:
         result = self.controller.load_sector_forecast()
@@ -282,7 +282,7 @@ class SectorForecastPage(ctk.CTkFrame):
         if result.returncode != 0:
             self.status_text.set("预测任务失败，保留上次有效结果")
             self.status_pill.configure(
-                fg_color="#3D1725", text_color=COLORS["danger"]
+                fg_color=COLORS["pill_danger_bg"], text_color=COLORS["danger"]
             )
 
     def display_result(self, result: dict) -> None:

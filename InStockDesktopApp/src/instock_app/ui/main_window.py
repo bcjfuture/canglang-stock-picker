@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import ctypes
 from ctypes import wintypes
@@ -65,7 +65,7 @@ class MainWindow:
     }
     PAGE_NAMES = tuple(n for names in GROUPS.values() for n in names)
     PAGE_META = {
-        "首页": ("市场总览", "行情快照与策略账户", "\ue80f"),
+        "首页": ("市场总览", "点击策略卡片查看选股规则，点击表格查看模拟持仓", "\ue80f"),
         "数据中心": ("数据中心", "更新行情、资金流与策略数据", "\ue895"),
         "选股中心": ("选股中心", "双击诊断 · Ctrl+C 复制股票代码", "\ue71c"),
         "三日共识": (
@@ -99,10 +99,11 @@ class MainWindow:
         self.controller = controller
         self.active_page = ""
         self.nav_buttons: dict[str, ctk.CTkButton] = {}
+        self.nav_indicators: dict[str, ctk.CTkFrame] = {}
         self.nav_icons: dict[str, tuple] = {}
 
         ctk.set_appearance_mode("dark")
-        self.root.title("沧浪之水智能选股 3.1")
+        self.root.title("沧浪之水智能选股 3.2")
         self._fit_to_screen()
         self.root.configure(bg=COLORS["app_bg"])
         icon = controller.paths.install_root / "app.ico"
@@ -114,34 +115,41 @@ class MainWindow:
         self.shell = ctk.CTkFrame(root, fg_color=COLORS["app_bg"], corner_radius=0)
         self.shell.pack(fill="both", expand=True)
         self.shell.grid_rowconfigure(0, weight=1)
-        self.shell.grid_columnconfigure(1, weight=1)
+        self.shell.grid_columnconfigure(2, weight=1)
 
         self.sidebar = ctk.CTkFrame(
-            self.shell, width=220, corner_radius=0, fg_color=COLORS["sidebar"]
+            self.shell, width=216, corner_radius=0, fg_color=COLORS["sidebar"]
         )
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
-        self.sidebar.grid_rowconfigure(len(self.PAGE_NAMES) + 1, weight=1)
         self._build_sidebar()
+
+        ctk.CTkFrame(
+            self.shell, width=1, corner_radius=0, fg_color=COLORS["border_subtle"]
+        ).grid(row=0, column=1, sticky="ns")
 
         self.workspace = ctk.CTkFrame(
             self.shell, fg_color=COLORS["content_bg"], corner_radius=0
         )
-        self.workspace.grid(row=0, column=1, sticky="nsew")
-        self.workspace.grid_rowconfigure(1, weight=1)
+        self.workspace.grid(row=0, column=2, sticky="nsew")
+        self.workspace.grid_rowconfigure(2, weight=1)
         self.workspace.grid_columnconfigure(0, weight=1)
 
         self.data_date_text = tk.StringVar(value="数据 —")
-        self.service_text = tk.StringVar(value="服务检查中")
+        self.service_text = tk.StringVar(value="● 服务检查中")
         self.task_text = tk.StringVar(value="任务空闲")
         self.page_title_text = tk.StringVar(value="工作台")
         self.page_subtitle_text = tk.StringVar(value="今日概览与快捷操作")
         self._build_topbar()
 
+        ctk.CTkFrame(
+            self.workspace, height=1, corner_radius=0, fg_color=COLORS["border_subtle"]
+        ).grid(row=1, column=0, sticky="ew")
+
         self.container = ctk.CTkFrame(
             self.workspace, fg_color=COLORS["content_bg"], corner_radius=0
         )
-        self.container.grid(row=1, column=0, sticky="nsew")
+        self.container.grid(row=2, column=0, sticky="nsew")
         self.container.grid_rowconfigure(0, weight=1)
         self.container.grid_columnconfigure(0, weight=1)
 
@@ -209,66 +217,105 @@ class MainWindow:
         return tuple(self.pages)
 
     def _build_sidebar(self) -> None:
-        self.sidebar.grid_rowconfigure(len(self.PAGE_NAMES) + 1, weight=0)
-        self.sidebar.grid_rowconfigure(1, weight=1)
+        self.sidebar.grid_rowconfigure(2, weight=1)
         self.sidebar.grid_columnconfigure(0, weight=1)
+
+        brand_box = ctk.CTkFrame(self.sidebar, fg_color="transparent")
+        brand_box.grid(row=0, column=0, sticky="ew", padx=20, pady=(16, 10))
         ctk.CTkLabel(
-            self.sidebar,
+            brand_box,
             text="沧浪之水",
             font=FONTS["brand"],
             text_color=COLORS["text"],
-        ).grid(row=0, column=0, padx=20, pady=(14, 9), sticky="w")
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            brand_box,
+            text="量化投研终端",
+            font=FONTS["brand_sub"],
+            text_color=COLORS["text_dim"],
+            height=16,
+        ).pack(anchor="w", pady=(1, 0))
+
+        ctk.CTkFrame(
+            self.sidebar, height=1, corner_radius=0, fg_color=COLORS["border_subtle"]
+        ).grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 6))
+
         nav = ctk.CTkScrollableFrame(
             self.sidebar,
             fg_color="transparent",
-            width=184,
+            width=188,
             corner_radius=0,
             scrollbar_button_color=COLORS["border"],
             scrollbar_button_hover_color=COLORS["primary"],
         )
-        nav.grid(row=1, column=0, sticky="nsew", padx=(8, 0))
-        for title, items in self.GROUPS.items():
+        nav.grid(row=2, column=0, sticky="nsew", padx=(8, 0))
+        for group_idx, (title, items) in enumerate(self.GROUPS.items()):
             ctk.CTkLabel(
-                nav, text=title, font=FONTS["small"], text_color="#8296AF", height=20
-            ).pack(anchor="w", padx=12, pady=(7, 1))
+                nav,
+                text=title,
+                font=FONTS["micro"],
+                text_color=COLORS["text_dim"],
+                height=18,
+            ).pack(anchor="w", padx=12, pady=(4 if group_idx == 0 else 12, 3))
             for name in items:
                 glyph = self.PAGE_META[name][-1]
                 self.nav_icons[name] = (
-                    icon_image(glyph, COLORS["text_muted"], 16),
-                    icon_image(glyph, COLORS["accent"], 16),
+                    icon_image(glyph, COLORS["text_muted"], 15),
+                    icon_image(glyph, COLORS["accent"], 15),
                 )
+                row_frame = ctk.CTkFrame(nav, fg_color="transparent", height=32)
+                row_frame.pack(fill="x", pady=1, padx=(0, 6))
+                row_frame.grid_columnconfigure(1, weight=1)
+                indicator = ctk.CTkFrame(
+                    row_frame,
+                    width=3,
+                    height=18,
+                    corner_radius=2,
+                    fg_color="transparent",
+                )
+                indicator.grid(row=0, column=0, padx=(2, 4), pady=7)
+                self.nav_indicators[name] = indicator
                 button = ctk.CTkButton(
-                    nav,
+                    row_frame,
                     text=name,
                     image=self.nav_icons[name][0],
                     compound="left",
-                    border_spacing=6,
+                    border_spacing=7,
                     command=lambda n=name: self.show_page(n),
                     fg_color="transparent",
                     hover_color=COLORS["card_hover"],
                     text_color=COLORS["text_muted"],
                     anchor="w",
-                    corner_radius=7,
-                    height=32,
+                    corner_radius=6,
+                    height=31,
                     font=FONTS["body_bold"],
                 )
-                button.pack(fill="x", pady=1, padx=(0, 5))
+                button.grid(row=0, column=1, sticky="ew")
                 self.nav_buttons[name] = button
+
+        footer = ctk.CTkFrame(self.sidebar, fg_color="transparent")
+        footer.grid(row=3, column=0, sticky="ew", padx=18, pady=(6, 12))
         ctk.CTkLabel(
-            self.sidebar,
-            text="●   本地研究    /    Desktop 3.1",
-            text_color=COLORS["accent"],
+            footer,
+            text="●",
+            text_color=COLORS["success"],
+            font=FONTS["micro"],
+        ).pack(side="left", padx=(0, 6))
+        ctk.CTkLabel(
+            footer,
+            text="本地研究 · v3.2",
+            text_color=COLORS["text_dim"],
             font=FONTS["small"],
-        ).grid(row=2, column=0, sticky="w", padx=18, pady=(8, 12))
+        ).pack(side="left")
 
     def _build_topbar(self) -> None:
         topbar = ctk.CTkFrame(
-            self.workspace, height=74, fg_color=COLORS["content_bg"], corner_radius=0
+            self.workspace, height=64, fg_color=COLORS["content_bg"], corner_radius=0
         )
-        topbar.grid(row=0, column=0, sticky="ew", padx=26, pady=(8, 0))
+        topbar.grid(row=0, column=0, sticky="ew", padx=26, pady=(4, 4))
         topbar.grid_columnconfigure(1, weight=1)
         titles = ctk.CTkFrame(topbar, fg_color="transparent")
-        titles.grid(row=0, column=0, sticky="w", pady=8)
+        titles.grid(row=0, column=0, sticky="w", pady=6)
         ctk.CTkLabel(
             titles,
             textvariable=self.page_title_text,
@@ -283,16 +330,16 @@ class MainWindow:
         ).pack(anchor="w")
 
         pills = ctk.CTkFrame(topbar, fg_color="transparent")
-        pills.grid(row=0, column=2, sticky="e", pady=12)
-        status_pill(pills, text="", textvariable=self.data_date_text).pack(
+        pills.grid(row=0, column=2, sticky="e", pady=10)
+        status_pill(pills, text="", textvariable=self.data_date_text, tone="neutral").pack(
             side="left", padx=4
         )
         self.service_pill = status_pill(
-            pills, text="", textvariable=self.service_text, tone="primary"
+            pills, text="", textvariable=self.service_text, tone="neutral"
         )
         self.service_pill.pack(side="left", padx=4)
         self.task_pill = status_pill(
-            pills, text="", textvariable=self.task_text, tone="success"
+            pills, text="", textvariable=self.task_text, tone="neutral"
         )
         self.task_pill.pack(side="left", padx=4)
 
@@ -310,11 +357,11 @@ class MainWindow:
         for orientation in ("Vertical", "Horizontal"):
             style.configure(
                 f"{orientation}.TScrollbar",
-                background=COLORS["card_hover"],
+                background="#263142",
                 troughcolor=COLORS["card"],
                 bordercolor=COLORS["card"],
-                lightcolor=COLORS["card_hover"],
-                darkcolor=COLORS["card_hover"],
+                lightcolor="#263142",
+                darkcolor="#263142",
                 arrowcolor=COLORS["text_muted"],
                 relief="flat",
                 borderwidth=0,
@@ -364,6 +411,11 @@ class MainWindow:
                 fg_color=COLORS["nav_active"] if active else "transparent",
                 text_color=COLORS["text"] if active else COLORS["text_muted"],
             )
+            indicator = getattr(self, "nav_indicators", {}).get(page_name)
+            if indicator is not None:
+                indicator.configure(
+                    fg_color=COLORS["accent"] if active else "transparent"
+                )
             icons = getattr(self, "nav_icons", {}).get(page_name)
             if icons:
                 button.configure(image=icons[1 if active else 0])
@@ -393,15 +445,17 @@ class MainWindow:
     def _refresh_service_status(self) -> None:
         status = self.controller.runtime.status()
         if status.db_running:
-            text = "数据库在线"
+            text = "● 数据库在线"
             if status.web_running:
-                text = "全部服务在线"
+                text = "● 全部服务在线"
             self.service_pill.configure(
-                fg_color="#123B2B", text_color=COLORS["success"]
+                fg_color=COLORS["pill_success_bg"], text_color=COLORS["success"]
             )
         else:
-            text = "数据库离线"
-            self.service_pill.configure(fg_color="#3D1725", text_color=COLORS["danger"])
+            text = "● 数据库离线"
+            self.service_pill.configure(
+                fg_color=COLORS["pill_danger_bg"], text_color=COLORS["danger"]
+            )
         self.service_text.set(text)
 
     def _refresh_dashboard(self) -> None:
@@ -425,7 +479,9 @@ class MainWindow:
 
     def handle_event(self, event) -> None:
         self.task_text.set(f"{event.progress}%  {event.message}")
-        self.task_pill.configure(fg_color="#123761", text_color=COLORS["accent"])
+        self.task_pill.configure(
+            fg_color=COLORS["pill_primary_bg"], text_color=COLORS["accent"]
+        )
         self.pages["数据中心"].handle_event(event)
         self.pages["板块预测"].handle_event(event)
         if (
@@ -460,7 +516,9 @@ class MainWindow:
                 if not bool(event.payload.get("automatic")):
                     self.show_page("板块预测")
         if event.kind == "error":
-            self.task_pill.configure(fg_color="#3D1725", text_color=COLORS["danger"])
+            self.task_pill.configure(
+                fg_color=COLORS["pill_danger_bg"], text_color=COLORS["danger"]
+            )
             if not (
                 event.payload.get("scope") == "sector_forecast"
                 and event.payload.get("automatic")
@@ -476,7 +534,9 @@ class MainWindow:
             self.pages["板块预测"].handle_done(result)
         if result.returncode == 0:
             self.task_text.set("任务已完成")
-            self.task_pill.configure(fg_color="#123B2B", text_color=COLORS["success"])
+            self.task_pill.configure(
+                fg_color=COLORS["pill_success_bg"], text_color=COLORS["success"]
+            )
             if completed_kind == "picker":
                 self.pages["三日共识"].refresh()
                 self.pages["五日共识"].refresh()
@@ -501,9 +561,13 @@ class MainWindow:
                     self.pages["板块预测"].display_result(forecast)
         else:
             self.task_text.set(f"任务失败 · 退出码 {result.returncode}")
-            self.task_pill.configure(fg_color="#3D1725", text_color=COLORS["danger"])
+            self.task_pill.configure(
+                fg_color=COLORS["pill_danger_bg"], text_color=COLORS["danger"]
+            )
         if result.payload.get("_pipeline_pending"):
             self.task_text.set("自动流程运行中 · 正在执行后续任务")
-            self.task_pill.configure(fg_color="#123761", text_color=COLORS["accent"])
+            self.task_pill.configure(
+                fg_color=COLORS["pill_primary_bg"], text_color=COLORS["accent"]
+            )
         if result.payload.get("_cancelled"):
             self.task_text.set("自动流程已取消")

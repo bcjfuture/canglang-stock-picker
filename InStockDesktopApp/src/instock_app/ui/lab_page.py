@@ -8,6 +8,7 @@ import customtkinter as ctk
 from .theme import table_widths
 from .theme import COLORS as C,FONTS as F,card,primary_button
 from ..settings import STRATEGIES
+from ..account_period import RETURN_START, account_nav, account_return_text
 from ..research import LABELS,config,settings
 
 def pct(v):
@@ -152,10 +153,17 @@ class LabPage(ctk.CTkFrame):
                    [(i,r['rank'],r['code'],r['name'],r.get('industry','—'),f"{r['trial_score']:.2f}",f"{r['rank']-i:+d}",r.get('selection_tier') or '—') for i,r in enumerate(rows,1)])
     def account(self,a):
         cfg=self.report['config']; days=a['curve']
-        self.stats([('总资产 / 元',cash(a['value'])),('可用现金',cash(a['cash'])),('累计收益',pct(a['value']/cfg['capital']-1)),
-                    ('最大回撤',pct(a['drawdown'])),('已实现盈亏',cash(a['realized']))])
-        stale=days[-1]['stale']
-        self.text(self.body,f"{days[0]['day']} 至 {days[-1]['day']}  ·  初始 {cfg['capital']:,.0f} 元  ·  到期 {cfg['hold']} 日  ·  缺价沿用上次估值 {stale} 只  ·  历史模拟，无真实委托",'warning' if stale else 'accent')
+        series=account_nav(a)
+        self.stats([('总资产 / 元',cash(a['value'])),('可用现金',cash(a['cash'])),('账户收益',account_return_text(a)),
+                    ('全期最大回撤',pct(a['drawdown'])),('全期已实现盈亏',cash(a['realized']))])
+        stale=days[-1]['stale'] if days else 0
+        period=f"账户收益自 {RETURN_START} 收盘起算"
+        if series:
+            base=next(r["value"] for r in days if r["day"]==RETURN_START)
+            period+=f"  ·  基准资产 {cash(base)} 元"
+        else:
+            period+="  ·  暂无基准净值"
+        self.text(self.body,f"{period}  ·  到期 {cfg['hold']} 日  ·  缺价沿用前值 {stale} 只  ·  模拟账户",'warning' if stale else 'accent')
         if self.mode.get()=='交易明细':
             self.table(['日期','动作','代码','名称','成交价','数量','税费','已实现盈亏','剩余现金','原因'],
                 [112,70,90,120,90,65,75,110,118,205],
@@ -165,7 +173,10 @@ class LabPage(ctk.CTkFrame):
         canvas.pack(fill='x',pady=6)
         def plot(event):
             canvas.delete('all')
-            series=[r['value']/cfg['capital'] for r in days]
+            if len(series)<2:
+                message="起始净值  1.000    ·    下个交易日更新后显示收益曲线" if series else "暂无起算日估值"
+                canvas.create_text(event.width/2,70,text=message,fill=C['text_secondary'],font=F['body'])
+                return
             lo=min(series+[1])-.01;hi=max(series+[1])+.01
             y=lambda n:12+112*(hi-n)/(hi-lo)
             x=lambda i:55+(event.width-130)*i/max(1,len(series)-1)

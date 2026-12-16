@@ -1,3 +1,3 @@
-﻿"""沧浪之水 Smart Picker desktop application."""
+"""沧浪之水 Smart Picker desktop application."""
 
-__version__ = "3.1"
+__version__ = "3.2"

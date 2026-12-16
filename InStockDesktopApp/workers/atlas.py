@@ -286,7 +286,7 @@ def records(x):
 
 def persist(z, root):
     path = root / "quotes-v4.tmp"
-    fields = "day code o h l c vol amount flow pe pb score".split()
+    fields = "day code o h l c vol amount flow pe pb score prev ch".split()
     with sqlite3.connect(path) as db:
         z[fields].to_sql("daily", db, if_exists="replace", index=False, chunksize=3000)
         db.execute("create index by_stock on daily(code,day)")

@@ -1,4 +1,4 @@
-"""Desktop 3.1 market research views, reading immutable local reports."""
+"""Desktop 3.2 market research views, reading immutable local reports."""
 
 import json, math, sqlite3, statistics as st, threading, queue, datetime as dt, os
 from urllib.request import urlopen
@@ -7,6 +7,9 @@ import customtkinter as ctk
 from .theme import table_widths
 from .theme import COLORS as C, FONTS as F, card
 from .atlas_charts import lines, candles, columns, blocks, ink
+from .trend_view import TrendView
+from .strategy_guide import guide_row
+from ..account_period import RETURN_START, account_return_text
 from ..settings import STRATEGIES
 
 KEYS = list(STRATEGIES)
@@ -25,6 +28,14 @@ VIEWS = {
     "风险监测": "guard",
 }
 TARGETS = ["上涨3日", "上涨5日", "超额为正", "跌超5%", "预期净收益"]
+
+
+def outperformance_key(item, descending=True):
+    code, row = item
+    probability = row.get("超额为正")
+    if probability is None or not math.isfinite(probability):
+        return (1, 0, code)
+    return (0, -probability if descending else probability, code)
 
 
 def fmt(x, n=2):
@@ -140,6 +151,7 @@ class Studio(ctk.CTkFrame):
         self.selected = ""
         self.query = ""
         self.gen = 0
+        self.chart_settings = {}
         self.body = ctk.CTkFrame(self, fg_color="transparent")
         self.body.pack(fill="both", expand=True, padx=24, pady=(6, 14))
 
@@ -230,9 +242,11 @@ class Studio(ctk.CTkFrame):
             b,
             values=options,
             command=select,
-            selected_color="#245AC2",
-            unselected_color="#171E29",
-            fg_color="#171E29",
+            selected_color=C["segment_active"],
+            selected_hover_color=C["segment_hover"],
+            unselected_color=C["card"],
+            unselected_hover_color=C["card_alt"],
+            fg_color=C["card"],
             font=F["body_bold"],
             height=36,
         )
@@ -294,13 +308,13 @@ class Studio(ctk.CTkFrame):
         )
         sty.configure(
             "Desk.Treeview.Heading",
-            background="#19212D",
-            foreground="#B6C4DB",
+            background=C["card_alt"],
+            foreground=C["text_muted"],
             font=F["table_heading"],
             padding=(4, 7),
             borderwidth=0,
         )
-        sty.map("Desk.Treeview", background=[("selected", "#1C426C")])
+        sty.map("Desk.Treeview", background=[("selected", C["nav_active"])])
         t = ttk.Treeview(
             f,
             columns=list(range(len(heads))),
@@ -314,8 +328,8 @@ class Studio(ctk.CTkFrame):
         v.grid(row=0, column=1, sticky="ns")
         h.grid(row=1, column=0, sticky="ew")
         t.configure(yscrollcommand=v.set, xscrollcommand=h.set)
-        t.tag_configure("alt", background="#0F1218")
-        t.tag_configure("hot", foreground="#7BD6FF")
+        t.tag_configure("alt", background=C["row_alt"])
+        t.tag_configure("hot", foreground=C["accent"])
         rows = list(rows)
 
         def sort(j, desc):
@@ -392,24 +406,25 @@ class Studio(ctk.CTkFrame):
                     100 * r["above"] if r["above"] != None else None for r in hist
                 ],
             },
-            height=182,
+            height=160,
         )
+        self.guides = guide_row(self.body, self.lab_open)
         self.label(
             "环境观察组    "
             + self.a["focus"]
             + "    ·    "
             + self.risk()
-            + "    ·    点击策略查看模拟持仓",
+            + f"    ·    账户收益自 {RETURN_START} 收盘起算",
             C["accent"],
         )
         self.table(
-            "策略 最近存档 入选只数 账户收益 最大回撤 已平仓胜率 排序状态",
+            "策略 最近存档 入选只数 账户收益 全期最大回撤 全期平仓胜率 排序状态",
             [
                 (
                     s.title,
                     v["dates"][-1] if v["dates"] else "—",
                     len(v["preview"]),
-                    pct(a["ret"]),
+                    account_return_text(v["account"]),
                     pct(a["drawdown"]),
                     rate(a["win"]),
                     v["gate"]["reason"],
@@ -606,19 +621,32 @@ class Studio(ctk.CTkFrame):
                 "仅研究展示，未接管选股。按次日开盘至目标日收盘计算。风险列为第 5 日末净收益低于 −5% 的概率。"
             )
             self.label(
-                "部分模型未胜过历史均值，请同时查看滚动检验。点击列名排序，双击进入诊断。",
+                "部分模型未胜过历史均值。默认按 5 日跑赢沪深 300 概率降序，点击列名排序，双击进入诊断。",
                 C["warning"],
             )
-            self.table(
+            ranked = sorted(self.a["forecast"].items(), key=outperformance_key)
+            tree = self.table(
                 "代码 名称 3日上涨 5日上涨 5日跑赢沪深300 5日亏逾5% 5日预期净收益",
                 [
                     [k, self.stocks[k]["name"]]
                     + [rate(row.get(n)) for n in TARGETS[:-1]]
                     + [pct(row.get(TARGETS[-1]))]
-                    for k, row in sorted(self.a["forecast"].items(), key=lambda p: p[0])
+                    for k, row in ranked
                 ],
                 lambda r, j: self.open(r[0]),
             )
+
+            def sort_outperformance(descending=False):
+                # Keep the original item IDs so double-click opens the correct stock.
+                order = sorted(
+                    range(len(ranked)),
+                    key=lambda i: outperformance_key(ranked[i], descending),
+                )
+                for position, i in enumerate(order):
+                    tree.move(str(i), "", position)
+                tree.heading(4, command=lambda: sort_outperformance(not descending))
+
+            tree.heading(4, command=sort_outperformance)
         else:
             self.label(
                 "每 15 个交易日重新训练，训练标签在验证期前结束。验证每隔 5 个交易日取样，同日不同股票仍可能相关。"
@@ -893,20 +921,19 @@ class Studio(ctk.CTkFrame):
                     + data[-1]["day"]
                     + "   ·   与收盘快照的日期可能不同"
                 )
-                candles(self.body, data, self.mode)
+                self.trend_view = TrendView(self.body, data, self.mode, self.chart_settings)
 
             threading.Thread(target=run, daemon=True).start()
             self.after(160, poll)
+        elif self.mode == "资金流":
+            self.label("主力净流入（万元）与成交量")
+            candles(self.body, rows, "flow")
         else:
-            self.label(
-                "主力净流入（万元）与成交量"
-                if self.mode == "资金流"
-                else "原始行情与成交量    ·    移动鼠标查看开高低收    ·    未作除权调整"
-            )
-            candles(
+            self.trend_view = TrendView(
                 self.body,
                 weekly(rows) if self.mode == "周 K" else rows,
-                "flow" if self.mode == "资金流" else self.mode,
+                self.mode,
+                self.chart_settings,
             )
 
     def factors(self):
@@ -1030,7 +1057,7 @@ class Studio(ctk.CTkFrame):
         a = summary
         self.metrics(
             [
-                ("累计收益", pct(a["ret"]), ink(a["ret"])),
+                ("全期回测收益", pct(a["ret"]), ink(a["ret"])),
                 ("最大回撤", pct(a["drawdown"])),
                 ("平仓胜率", rate(a["win"])),
                 ("盈亏比", fmt(a["ratio"])),
@@ -1039,6 +1066,8 @@ class Studio(ctk.CTkFrame):
             ]
         )
         groups = self.lab["strategies"]
+        value = account_return_text(groups[self.key]["account"])
+        self.label(f"账户收益  {value}    ·    自 {RETURN_START} 收盘起算    ·    上方指标为全期回测", C["accent"])
         marks = self.a["indices"]
         if self.mode in ("净值", "回撤"):
             days = self.lab["days"]
@@ -1064,7 +1093,7 @@ class Studio(ctk.CTkFrame):
                         ]
             lines(self.body, days, series, self.mode == "回撤", height=191)
             self.label(
-                "上方指标按所选账户全期计算，夏普使用日收益年化及零无风险利率。各线从各自首个可用日开始。"
+                "全期曲线从各自首个可用日开始。夏普使用日收益年化及零无风险利率。"
             )
         elif self.mode == "月度收益":
             months = sorted(

@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import queue
 import threading
@@ -224,9 +224,9 @@ class ConsensusPage(ctk.CTkFrame):
             background=[("selected", COLORS["nav_active"])],
             foreground=[("selected", COLORS["text"])],
         )
-        self.tree.tag_configure("top1", background="#2A2517")
-        self.tree.tag_configure("top2", background="#1C2533")
-        self.tree.tag_configure("top3", background="#2A211D")
+        self.tree.tag_configure("top1", background="#211D14")
+        self.tree.tag_configure("top2", background="#17202C")
+        self.tree.tag_configure("top3", background="#221918")
         self.tree.tag_configure("even", background=COLORS["card"])
         self.tree.tag_configure("odd", background=COLORS["row_alt"])
 

@@ -40,10 +40,27 @@ class ColoredCells:
             label.destroy()
         self.cells.clear()
 
-    def add(self, item_id: str, column: str, text: str, color: str | None, *, anchor: str) -> None:
+    def add(
+        self,
+        item_id: str,
+        column: str,
+        text: str,
+        color: str | None,
+        *,
+        anchor: str,
+        font=None,
+    ) -> None:
         if color is None:
             return
-        label = tk.Label(self.tree, text=text, fg=color, font=FONTS["table"], anchor=anchor, padx=4, bd=0)
+        label = tk.Label(
+            self.tree,
+            text=text,
+            fg=color,
+            font=font or FONTS["table_num"],
+            anchor=anchor,
+            padx=8,
+            bd=0,
+        )
         label.bind("<Button-1>", lambda _event: self._select(item_id))
         if self.on_double:
             label.bind("<Double-1>", self.on_double)
@@ -64,10 +81,17 @@ class ColoredCells:
 
     def sync(self, _event=None) -> None:
         selected = set(self.tree.selection())
+        tree_w = self.tree.winfo_width()
+        tree_h = self.tree.winfo_height()
         for (item_id, column), label in self.cells.items():
             box = self.tree.bbox(item_id, column)
-            # The table skips a row that only partly fits, but bbox still reports it.
-            if not box or box[1] + box[3] > self.tree.winfo_height():
+            # 跳过未渲染、超出水平可视区或底部仅露出一半的行，防止覆盖滚动条
+            if (
+                not box
+                or box[0] < 0
+                or (tree_w > 0 and box[0] + box[2] > tree_w)
+                or (tree_h > 0 and box[1] + box[3] > tree_h)
+            ):
                 label.place_forget()
                 continue
             if item_id in selected:

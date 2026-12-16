@@ -1,6 +1,14 @@
-# 沧浪之水智能选股 Desktop 3.1
+# 沧浪之水智能选股 Desktop 3.2
 
-Windows 本地选股与策略研究工作台，源码更新于 2026 年 12 月 14 日。桌面端使用 Python 和 CustomTkinter，行情及数据服务基于 InStock 和 MariaDB。
+Windows 本地选股与策略研究工作台，源码更新于 2026 年 12 月 16 日。桌面端使用 Python 和 CustomTkinter，行情及数据服务基于 InStock 和 MariaDB。
+
+## 3.2 主要更新
+
+- **首页策略介绍**　点击四张策略卡片查看全市场精选、科技进攻、反弹趋势和郑希景气精选的筛选条件和风险。点击表格或卡片详情中的按钮进入对应的模拟持仓。
+- **个股诊断**　日 K、周 K 和 5 分钟图新增均线、趋势通道、支撑压力区和 11 种形态识别。灵敏模式会额外标出候选形态。点击 K 线可按当时已有行情回看，日 K 的成交量旁显示当日涨跌幅。
+- **四档方向判断**　日 K 用最近 21 根有效日线估计未来 5 个交易日的方向。强信号显示看多或看空，弱信号显示偏多或偏空。周 K 和 5 分钟图描述当前走势。形态候选不参与方向判断，信号强弱不等于预测准确率。
+- **账户收益**　以 2026 年 12 月 15 日收盘时各模拟账户的总资产为基准，保留原持仓、交易明细和全期回测。缺少基准日估值时显示空值。起算日期见 [account_period.py](InStockDesktopApp/src/instock_app/account_period.py)。
+- **AI 概率**　默认按 5 日跑赢沪深 300 的概率从高到低排列，点击表头可切换排序方向。
 
 ## 3.1 主要更新
 
@@ -18,13 +26,14 @@ Windows 本地选股与策略研究工作台，源码更新于 2026 年 12 月 1
 | [InStockDesktopApp/engine](InStockDesktopApp/engine) | 选股策略、模型及配置 |
 | [InStockDesktopApp/workers](InStockDesktopApp/workers) | 更新、选股、板块预测、回测、建模与导出 |
 | [InStockDesktopApp/tests](InStockDesktopApp/tests) | 单元测试、回归测试及集成测试 |
+| [InStockDesktopApp/research32](InStockDesktopApp/research32/README.txt) | 五日方向模型的特征提取、按年训练和历史复核方法 |
 | [InStock](InStock) | 数据后端、网页资源及上游文档 |
 
 ## 运行条件
 
 本次使用 Windows、Python 3.11 和 MariaDB 12.3。以下命令从仓库根目录运行，假定本地服务、行情数据库和 Python 虚拟环境已经准备好。依赖未在全新机器上完整验证。
 
-默认安装根目录为 C:\InStockLocal。仓库中的 InStockDesktopApp 对应安装目录 C:\InStockLocal\CanglangDesktop3.1。后端目录为 C:\InStockLocal\InStock，虚拟环境目录为 C:\InStockLocal\venv。可将桌面源码放到对应目录，或在未占用的路径下建立指向源码目录的目录联接。已有安装请先备份数据与设置。其他部署路径需检查 [settings.py](InStockDesktopApp/src/instock_app/settings.py) 和引擎中的固定路径。
+默认安装根目录为 C:\InStockLocal。仓库中的 InStockDesktopApp 对应安装目录 C:\InStockLocal\CanglangDesktop3.2。后端目录为 C:\InStockLocal\InStock，虚拟环境目录为 C:\InStockLocal\venv。可将桌面源码放到对应目录，或在未占用的路径下建立指向源码目录的目录联接。已有安装请先备份数据与设置。其他部署路径需检查 [settings.py](InStockDesktopApp/src/instock_app/settings.py) 和引擎中的固定路径。
 
 ~~~powershell
 $python = 'C:\InStockLocal\venv\Scripts\python.exe'

@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from datetime import datetime
 import tkinter as tk
@@ -49,7 +49,7 @@ class DashboardPage(ctk.CTkScrollableFrame):
         self._build_activity()
 
     def _build_hero(self) -> None:
-        hero = card(self, fg_color="#101722", border_color="#1F3350")
+        hero = card(self, fg_color=COLORS["card_alt"], border_color=COLORS["border"])
         hero.grid(row=0, column=1, columnspan=4, sticky="ew", padx=8, pady=(14, 16))
         hero.grid_columnconfigure(0, weight=1)
         copy = ctk.CTkFrame(hero, fg_color="transparent")
@@ -63,7 +63,7 @@ class DashboardPage(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             copy,
             text="更新成功后自动运行4套策略及回测，选股中心可切换查看结果。",
-            text_color="#B7C7DD",
+            text_color=COLORS["text_secondary"],
             font=FONTS["small"],
         ).pack(anchor="w", pady=(4, 0))
 
